@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useReducedMotionPreference } from '@/ui/motion';
+import { readPrefersReducedMotionSync, useReducedMotionPreference } from '@/ui/motion';
 
 /**
  * Ambient warm-paper silicon backdrop behind the landing hero (`cause === 'first-run'` only).
@@ -19,7 +19,7 @@ export function LandingHeroAmbient(): React.JSX.Element {
     if (!node) {
       return;
     }
-    if (reduced) {
+    if (readPrefersReducedMotionSync(reduced)) {
       setPaused(true);
       return;
     }

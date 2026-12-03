@@ -4,6 +4,7 @@ import { useAnimationFrame } from 'motion/react';
 import * as React from 'react';
 import { DEMO_PARAMETRIC_SPECS } from '@/core/demo';
 import { useReducedMotionPreference } from '@/ui/motion/hooks';
+import { readPrefersReducedMotionSync } from '@/ui/motion/reveal';
 import { cn } from '@/ui/primitives/cn';
 
 /**
@@ -283,7 +284,7 @@ export function ProbeTraceCanvas({
   }, [mode, paintAt]);
 
   useAnimationFrame((timeMs) => {
-    if (reduced) return;
+    if (readPrefersReducedMotionSync(reduced)) return;
     paintAt(timeMs / 1000);
   });
 

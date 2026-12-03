@@ -8,7 +8,7 @@ import {
 } from 'motion/react';
 import * as React from 'react';
 import { useReducedMotionPreference } from './hooks';
-import { shouldWaitForReveal } from './reveal';
+import { readPrefersReducedMotionSync, shouldWaitForReveal } from './reveal';
 import {
   MOTION_TOKENS,
   PANEL_ENTER_MS,
@@ -55,7 +55,7 @@ function useReveal(
     }
     if (!shouldWaitForReveal({
       top: node.getBoundingClientRect().top, viewportHeight: window.innerHeight,
-      alreadyRevealed: seen.current.has(replayKey), disabled: disabled || reduced,
+      alreadyRevealed: seen.current.has(replayKey), disabled: disabled || readPrefersReducedMotionSync(reduced),
       canObserve: typeof IntersectionObserver === 'function',
     })) {
       seen.current.add(replayKey);

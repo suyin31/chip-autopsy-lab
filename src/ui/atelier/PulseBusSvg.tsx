@@ -3,6 +3,7 @@
 import { motion } from 'motion/react';
 import * as React from 'react';
 import { useReducedMotionPreference } from '@/ui/motion/hooks';
+import { readPrefersReducedMotionSync } from '@/ui/motion/reveal';
 import { SPRING_TACTILE } from '@/ui/motion/tokens';
 import { cn } from '@/ui/primitives/cn';
 
@@ -38,6 +39,9 @@ export function PulseBusSvg({
   'data-testid': testId,
 }: PulseBusSvgProps): React.JSX.Element {
   const reduced = useReducedMotionPreference();
+  // Transitions read the live media query (not markup), so mount animations stay off under
+  // reduced motion even during the hydration pass.
+  const reducedNow = readPrefersReducedMotionSync(reduced);
 
   if (variant === 'bridge') {
     return (
@@ -64,7 +68,7 @@ export function PulseBusSvg({
           initial={reduced ? false : { pathLength: 0, opacity: 0.3 }}
           animate={{ pathLength: 1, opacity: active ? 1 : 0.78 }}
           transition={
-            reduced
+            reducedNow
               ? { duration: 0 }
               : { duration: 0.65, delay: 0.18, ease: [0.22, 1, 0.36, 1] }
           }
@@ -109,7 +113,7 @@ export function PulseBusSvg({
         className={active ? 'at-stroke-signal' : 'at-stroke-iris'}
         initial={reduced ? false : { pathLength: 0 }}
         animate={{ pathLength: Math.max(0.04, activeRatio) }}
-        transition={reduced ? { duration: 0 } : SPRING_TACTILE}
+        transition={reducedNow ? { duration: 0 } : SPRING_TACTILE}
       />
 
       {/* Flowing pulse dashes across the mesh while an agent turn is running */}

@@ -3,6 +3,7 @@
 import { motion, useMotionValue, useSpring } from 'motion/react';
 import * as React from 'react';
 import { useReducedMotionPreference } from '@/ui/motion/hooks';
+import { readPrefersReducedMotionSync } from '@/ui/motion/reveal';
 import {
   BENTO_HOVER_LIFT_PX,
   BENTO_PERSPECTIVE_PX,
@@ -158,7 +159,7 @@ export const SpotlightTiltCard = React.forwardRef<HTMLElement, SpotlightTiltCard
     }, [liftTarget, rotateXTarget, rotateYTarget]);
 
     React.useEffect(() => {
-      if (reduced || disabled) {
+      if (readPrefersReducedMotionSync(reduced) || disabled) {
         rest();
         rotateX.jump(0);
         rotateY.jump(0);

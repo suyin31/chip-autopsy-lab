@@ -17,6 +17,7 @@ import {
   STAGE_3D_MAX_TILT_DEG,
   STAGE_3D_PERSPECTIVE_PX,
   STAGE_3D_REST,
+  readPrefersReducedMotionSync,
   useReducedMotionPreference,
   useTouchScrollDepth,
 } from '@/ui/motion';
@@ -104,6 +105,9 @@ export function ExplodedAutopsyStage({
     () => false,
   );
   const enableLive3D = !reduced && desktop3D;
+  // Markup follows `reduced` (hydration-safe); mount animations read the live media query so a
+  // reduced-motion visitor never sees them play during the hydration pass.
+  const reducedNow = readPrefersReducedMotionSync(reduced);
 
   const sceneRef = React.useRef<HTMLDivElement | null>(null);
   const deckRef = React.useRef<HTMLButtonElement | null>(null);
@@ -338,7 +342,7 @@ export function ExplodedAutopsyStage({
                         initial={reduced ? false : { scaleX: 0 }}
                         animate={{ scaleX: 1 }}
                         transition={{
-                          duration: 0.65,
+                          duration: reducedNow ? 0 : 0.65,
                           delay: 0.18 + idx * 0.08,
                           ease: [0.22, 1, 0.36, 1],
                         }}
@@ -466,7 +470,11 @@ export function ExplodedAutopsyStage({
                 strokeDasharray={ringCircumference}
                 initial={reduced ? { strokeDashoffset: ringDashOffset } : { strokeDashoffset: ringCircumference }}
                 animate={{ strokeDashoffset: ringDashOffset }}
-                transition={{ duration: 0.85, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                transition={
+                  reducedNow
+                    ? { duration: 0 }
+                    : { duration: 0.85, delay: 0.25, ease: [0.22, 1, 0.36, 1] }
+                }
                 className="at-stroke-signal"
               />
             </svg>

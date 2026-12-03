@@ -32,6 +32,7 @@ import { Untranslated, useT } from '@/ui/i18n';
 import {
   hasSeenSessionReveal,
   markSessionRevealSeen,
+  readPrefersReducedMotionSync,
   resolveViewMorphTransition,
   SAMPLE_CARD_TILT_MAX_DEG,
   useReducedMotionPreference,
@@ -645,7 +646,7 @@ export function EmptyStateCard({
   // Rise-in on client mount without mutating SSR text structure (transform and opacity only)
   React.useLayoutEffect(() => {
     const el = headlineRef.current;
-    if (!el || reduced || cause !== 'first-run') return;
+    if (!el || readPrefersReducedMotionSync(reduced) || cause !== 'first-run') return;
     if (hasSeenSessionReveal(HERO_HEADLINE_SESSION_KEY)) return;
     markSessionRevealSeen(HERO_HEADLINE_SESSION_KEY);
     const controls = animate(

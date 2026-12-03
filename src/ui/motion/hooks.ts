@@ -2,12 +2,11 @@
 
 /**
  * Client hooks for Task 18 motion (`src/ui/motion/hooks.ts`):
- * - `useReducedMotionPreference`: combines Motion's `useReducedMotion()` with synchronous `matchMedia`
+ * - `useReducedMotionPreference`: hydration-safe live `prefers-reduced-motion` (`useSyncExternalStore`)
  * - `useSessionOnceGuard`: reactive `sessionStorage` once-per-session reveal guard
  * - `useTypeOn`: SSR-safe rAF type-on hook with instant reduced-motion & interrupt/skip completion
  */
 
-import { useReducedMotion } from 'motion/react';
 import * as React from 'react';
 import {
   hasSeenSessionReveal,
@@ -32,36 +31,41 @@ export interface UseTypeOnResult extends TypeOnFrameState {
   readonly skip: () => void;
 }
 
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+
+function subscribeReducedMotion(onChange: () => void): () => void {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return () => {};
+  }
+  const mql = window.matchMedia(REDUCED_MOTION_QUERY);
+  if (typeof mql.addEventListener !== 'function') {
+    return () => {};
+  }
+  mql.addEventListener('change', onChange);
+  return () => mql.removeEventListener('change', onChange);
+}
+
+function getReducedMotionSnapshot(): boolean {
+  return readPrefersReducedMotionSync(null);
+}
+
+/** The server cannot see the media query, so SSR and the hydration pass both render motion on. */
+function getReducedMotionServerSnapshot(): boolean {
+  return false;
+}
+
 /**
- * Combines Motion's `useReducedMotion()` with synchronous `matchMedia('(prefers-reduced-motion: reduce)')`
- * so initial client layout effects never flash unreduced states before Motion's effect fires.
+ * Live `matchMedia('(prefers-reduced-motion: reduce)')` through `useSyncExternalStore`.
+ * SSR and the hydration render read `false` (the server snapshot), so the first client render
+ * matches the server HTML; React re-renders with the real value right after hydration.
+ * Client-only mounts read the real value on their first render, so they never flash motion.
  */
 export function useReducedMotionPreference(): boolean {
-  const motionReduced = useReducedMotion();
-  const [mediaReduced, setMediaReduced] = React.useState<boolean>(() =>
-    readPrefersReducedMotionSync(motionReduced),
+  return React.useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot,
   );
-
-  React.useEffect(() => {
-    if (
-      typeof window === 'undefined' ||
-      typeof window.matchMedia !== 'function'
-    ) {
-      return;
-    }
-    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setMediaReduced(mql.matches);
-    const onChange = (event: MediaQueryListEvent): void => {
-      setMediaReduced(event.matches);
-    };
-    if (typeof mql.addEventListener === 'function') {
-      mql.addEventListener('change', onChange);
-      return () => mql.removeEventListener('change', onChange);
-    }
-    return undefined;
-  }, []);
-
-  return readPrefersReducedMotionSync(motionReduced) || mediaReduced;
 }
 
 /**

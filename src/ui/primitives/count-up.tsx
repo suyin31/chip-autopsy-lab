@@ -1,7 +1,7 @@
 'use client';
 
-import { useReducedMotion } from 'motion/react';
 import * as React from 'react';
+import { useReducedMotionPreference } from '@/ui/motion/hooks';
 import {
   readPrefersReducedMotionSync,
   STAT_INITIAL_COUNTUP_MS,
@@ -32,12 +32,25 @@ export interface CountUpProps {
 
 const NOT_PLAYED = Symbol('not-played');
 
+function subscribeNever(): () => void {
+  return () => {};
+}
+
+/** `false` on the server and during the hydration render; `true` for client-only renders. */
+function useIsClientRender(): boolean {
+  return React.useSyncExternalStore(subscribeNever, () => true, () => false);
+}
+
 /**
  * A number that counts from 0 to its value over 600 ms `ease-out-quart` (premium §11.5, §8.2).
  * Text is written to `textContent` through a ref (no React render per frame); `.count-up` keeps
  * the width of the final string, and only the digits change (the percent sign and units stay).
- * Reduced motion and an interrupt show the final value at once. A count that will play renders 0
- * on the server, so the first paint never flashes the final value before counting from 0.
+ * Reduced motion and an interrupt show the final value at once.
+ *
+ * The markup (server HTML and hydration) always holds the real final text, never a placeholder 0.
+ * A count mounted on the client resets to 0 in a layout effect, before its first paint. A count
+ * that hydrated from server HTML keeps the final text if it is already on screen, and counts from
+ * 0 only when it scrolls into view later.
  */
 export function CountUp({
   value,
@@ -53,7 +66,8 @@ export function CountUp({
   const ref = React.useRef<HTMLSpanElement | null>(null);
   const playedKeyRef = React.useRef<string | number | typeof NOT_PLAYED>(NOT_PLAYED);
   const rafRef = React.useRef<number | null>(null);
-  const prefersReduced = readPrefersReducedMotionSync(useReducedMotion());
+  const prefersReduced = useReducedMotionPreference();
+  const hydratedRef = React.useRef(!useIsClientRender());
   const completed = React.useContext(CountUpCompleteContext);
   const finalText = format(value);
 
@@ -77,8 +91,14 @@ export function CountUp({
     }
     const firstRunForKey = playedKeyRef.current !== playKey;
     playedKeyRef.current = playKey;
-    if (completed || prefersReduced || typeof requestAnimationFrame !== 'function' ||
-        (triggerOnVisible && typeof IntersectionObserver !== 'function')) {
+    // A hydrated count already painted its final text: count only if it is still below the fold
+    const hydrated = hydratedRef.current;
+    const waitForView = triggerOnVisible || hydrated;
+    const onScreen = hydrated && el.getBoundingClientRect().top < window.innerHeight;
+    if (completed || prefersReduced || readPrefersReducedMotionSync(null) || onScreen ||
+        typeof requestAnimationFrame !== 'function' ||
+        (waitForView && typeof IntersectionObserver !== 'function')) {
+      hydratedRef.current = false;
       stop();
       el.textContent = finalText;
       el.dataset.settled = 'true';
@@ -99,8 +119,12 @@ export function CountUp({
     }
 
     el.dataset.settled = 'false';
-    el.textContent = format(0);
+    if (!hydrated) {
+      el.textContent = format(0);
+    }
     const start = (): void => {
+      hydratedRef.current = false;
+      el.textContent = format(0);
       const startMs = performance.now() + Math.max(0, delayMs);
       const tick = (nowMs: number): void => {
         const latest = latestRef.current;
@@ -125,7 +149,7 @@ export function CountUp({
       };
       rafRef.current = requestAnimationFrame(tick);
     };
-    if (!triggerOnVisible) {
+    if (!waitForView) {
       start();
       return;
     }
@@ -162,7 +186,7 @@ export function CountUp({
       data-final={finalText}
       className={cn('count-up', className)}
     >
-      {play && !triggerOnVisible ? format(0) : finalText}
+      {finalText}
     </span>
   );
 }

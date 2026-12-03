@@ -259,9 +259,10 @@ test.describe('Premium P28 - verdict reveal and count-up', () => {
     const landing = await page.evaluate(
       () => (window as Window & { __calLanding?: string[] }).__calLanding ?? [],
     );
-    expect(landing.every((v) => /^\d{1,2}\.\d%$/.test(v))).toBe(true);
-    expect(new Set(landing).size).toBeGreaterThan(3);
-    expect(landing.at(-1)).toBe('93.8%');
+    // On screen at hydration, the server-rendered real value stays; it never resets to 0
+    // (the scroll-in count-up is covered in ssr-hydration.spec.ts)
+    expect(landing.length).toBeGreaterThan(0);
+    expect(landing.every((v) => v === '93.8%')).toBe(true);
 
     await page.getByTestId('demo-card-edge-ring-etch').click();
     await expect(page.getByTestId('wafer-stage')).toHaveAttribute('data-sweep', 'done');

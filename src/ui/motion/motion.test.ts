@@ -546,7 +546,9 @@ describe('Task 18 Motion Core (`src/ui/motion/`)', () => {
         `data-typeon-count="${Array.from(text).length}"`,
       );
 
-      // 3. Client with prefers-reduced-motion: reduce via matchMedia -> instant settled at frame 0
+      // 3. prefers-reduced-motion: reduce via matchMedia. The hook renders its stable server value
+      // (`false`) in server markup and the hydration pass, so markup never mismatches; an explicit
+      // `reducedMotion: true` still settles at frame 0.
       mediaReduceMatches = true;
       markSessionRevealSeen(PROBE_SWEEP_SESSION_KEY);
       const reducedClientHtml = renderToStaticMarkup(
@@ -556,11 +558,12 @@ describe('Task 18 Motion Core (`src/ui/motion/`)', () => {
             durationMs: TYPE_ON_DEFAULT_MS,
             enabled: true,
             completed: false,
+            reducedMotion: true,
             playKey: 'scratch-2',
           },
         }),
       );
-      expect(reducedClientHtml).toContain('data-reduced-pref="true"');
+      expect(reducedClientHtml).toContain('data-reduced-pref="false"');
       expect(reducedClientHtml).toContain('data-session-seen="true"');
       expect(reducedClientHtml).toContain('data-typeon-settled="true"');
       expect(reducedClientHtml).toContain('data-typeon-progress="1.00"');

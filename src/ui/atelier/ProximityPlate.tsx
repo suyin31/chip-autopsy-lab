@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { useReducedMotionPreference } from '@/ui/motion/hooks';
+import { readPrefersReducedMotionSync } from '@/ui/motion/reveal';
 import { cn } from '@/ui/primitives/cn';
 
 /**
@@ -117,7 +118,7 @@ export function useProximityRim<T extends HTMLElement>(
   const reduced = useReducedMotionPreference();
   React.useEffect(() => {
     const el = ref.current;
-    if (!el || disabled || reduced || typeof window.matchMedia !== 'function') {
+    if (!el || disabled || readPrefersReducedMotionSync(reduced) || typeof window.matchMedia !== 'function') {
       return;
     }
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)');

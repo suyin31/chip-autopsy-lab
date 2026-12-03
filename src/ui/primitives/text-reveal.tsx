@@ -3,7 +3,11 @@
 import { animate, stagger } from 'motion/react';
 import * as React from 'react';
 import { useReducedMotionPreference } from '@/ui/motion/hooks';
-import { hasSeenSessionReveal, markSessionRevealSeen } from '@/ui/motion/reveal';
+import {
+  hasSeenSessionReveal,
+  markSessionRevealSeen,
+  readPrefersReducedMotionSync,
+} from '@/ui/motion/reveal';
 import { cn } from './cn';
 
 /**
@@ -68,7 +72,7 @@ export function TextReveal({
 
   React.useLayoutEffect(() => {
     const root = rootRef.current;
-    if (!root || playedRef.current || reduced) return;
+    if (!root || playedRef.current || readPrefersReducedMotionSync(reduced)) return;
     if (sessionKey !== undefined && hasSeenSessionReveal(sessionKey)) return;
     playedRef.current = true;
     if (sessionKey !== undefined) markSessionRevealSeen(sessionKey);
